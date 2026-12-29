@@ -3,13 +3,15 @@
    ---------------------------------------------------------------------
    ■ 목표와 상관없이 '읽은 장 수' 하나로 세 해를 자람
      첫해    1~260장    씨앗 → 땅속 뿌리·새싹 → 말뚝을 타고 시렁에 오름 → 잎 → 꽃 → 송이 10 (신약만 완독)
-     둘째 해 261~929장  가을 → 흐려지고 눈 → 맑아짐 → 가지치기 → 봄 새순 → 줄기에서 새 가지 → 송이 15 (구약만 완독)
-     셋째 해 930~1189장 가을 → 눈 → 가지치기 → 봄 → 가지 셋이 하나씩 담을 넘음 → 송이 22, 담 너머 새싹 (성경 전체 완독)
+     둘째 해 261~929장  가을 → 292장에 송이를 모두 따서 바구니에 → 흐려지고 눈 → 맑아짐 → 가지치기 → 봄 새순 → 줄기에서 새 가지 → 송이 15 (구약만 완독)
+     셋째 해 930~1189장 가을 → 939장에 큰 바구니 → 눈 → 가지치기 → 봄 → 가지 셋이 하나씩 담을 넘음 → 송이 22, 담 너머 새싹 (성경 전체 완독)
    ■ 가지는 연한 순이 잎과 덩굴손을 달고 먼저 뻗고, 지나온 자리가 차츰 굵고 짙은 나무 가지로 굳음
    ■ 묵은 가지일수록 가지·잎 색이 짙고 송이가 큼. 땅도 해마다 짙어짐
    ■ 가지치기: 굵은 가지는 남기고 그해에 난 가는 가지만 자름 (요 15:2)
    ■ 때(장 수)를 바꾸려면 [시간표]의 stateAt 숫자만 고치면 됨 */
 (function () {
+  'use strict';
+
   /* =====================================================================
    ★★★ [도구] ★★★
    0~1로 자르기(cp), 부드러운 전환(ss), 색 섞기(mx)·밝게/어둡게(lt), 번호마다 늘 같은 불규칙 값(R, rr)
@@ -109,7 +111,7 @@
   let curLid = '';
   /* 잎 종류: 짙은 잎, 보통 잎, 밝은 잎, 새잎, 노랗게 물든 잎, 붉게 물든 잎, 분홍 새순 */
   const LV = 'ABCNYPK',
-    raw = (x, y, a, k0, v, sq, sm, k = k0 * 1.18) =>
+    raw = (x, y, a, k0, v, sq, sm, k = k0 * 1.18 /* 잎 크기 */) =>
       '<use xlink:href="#vnLf' +
       curLid +
       LV[v] +
@@ -255,7 +257,7 @@
     if (ap < 0.04) return '';
     const x = B.x,
       y = B.y,
-      sc = B.sc * 1.15 * (0.6 + 0.4 * ap),
+      sc = B.sc * 1.15 /* 송이 크기 */ * (0.6 + 0.4 * ap),
       fl = c < B.ts,
       rg = fl ? 0 : ss(B.ts, B.ts + B.gs, c),
       pk = 0.68 + 0.32 * rg,
@@ -343,7 +345,7 @@
    시렁 높이, 가지 나이별 색(AGC), 순이 뻗고 굳는 계산, 가지·잎 순·덩굴손 그리기
    ===================================================================== */
   const BY = 52,
-    AGC = ['#A3BC60', '#B18E5C', '#87533B', '#4C3126'],
+    AGC = ['#A3BC60', '#B18E5C', '#87533B', '#65432F'],
     AGE = new Proxy(
       {},
       {
@@ -468,19 +470,49 @@
         const d = ln2(0),
           cap = i == 0 || i + 3 >= run.length ? 'butt' : 'round';
         a += `<path d="${d}" stroke="${lt(cc, -0.38)}" stroke-width="${f1(w + 0.8)}" stroke-linecap="${cap}"/>`;
-        b += `<path d="${d}" stroke="${cc}" stroke-width="${f1(w)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+        b += `<path d="${d}" stroke="${cc}" stroke-width="${f1(w)}" stroke-linecap="${C.flat && i == 0 ? 'butt' : 'round'}" stroke-linejoin="round"/>`;
+      }
+      for (let i = 0; i < run.length; i += 8) {
+        const k0 = run[i],
+          k1 = run[Math.min(run.length, i + 8) - 1] + 1,
+          mid = (k0 + k1) / 2,
+          w = W(mid),
+          cc = side == 'b' ? lt(K(mid), -0.16) : K(mid),
+          band = (o) => {
+            let q = '';
+            for (let k = k0; k <= k1; k += k < k1 && k + 2 > k1 ? 1 : 2) {
+              const j = Math.min(k, N - 1),
+                dx = C[j + 1][0] - C[j][0],
+                dy = C[j + 1][1] - C[j][1],
+                l = Math.hypot(dx, dy) || 1,
+                u = W(k) * o;
+              q += (k == k0 ? 'M' : 'L') + f1(C[k][0] + (dy / l) * u) + ' ' + f1(C[k][1] - (dx / l) * u);
+            }
+            return q;
+          };
         if (w > 2.4)
-          [
-            [0.28, 0.12, lt(cc, 0.12)],
-            [-0.02 + 0.1 * Math.sin(mid / 5), 0.06, lt(cc, -0.28)],
-            [-0.28 + 0.05 * Math.sin(mid / 4), 0.1, lt(cc, -0.25)],
-          ].forEach(([o, sw, q]) => {
-            c += `<path d="${ln2(o)}" stroke="${q}" stroke-width="${f1(w * sw)}" stroke-linecap="round"/>`;
+          (w > 4.4
+            ? [
+                [-0.4, 0.2, -0.4],
+                [-0.27, 0.2, -0.27],
+                [-0.12, 0.2, -0.12],
+                [0.17, 0.22, 0.1],
+                [0.3, 0.16, 0.2],
+                [0.41, 0.08, 0.08],
+              ]
+            : [
+                [-0.3, 0.28, -0.25],
+                [0.24, 0.2, 0.15],
+              ]
+          ).forEach(([o, sw, q]) => {
+            c += `<path d="${band(o)}" stroke="${lt(cc, q)}" stroke-width="${f1(w * sw)}" stroke-linecap="${C.flat && i == 0 ? 'butt' : 'round'}" stroke-linejoin="round"/>`;
           });
       }
       out[side] += a + b + c;
       run = [];
     };
+    C.w = (k) => W(k);
+    C.c = (k) => K(k);
     let sd = null;
     for (let k = 0; k < n; k++) {
       const z = C[k][2] + C[k + 1][2] < 0 ? 'b' : 'f';
@@ -575,7 +607,11 @@
       (o.t ? leafU(q[0], q[1], q[2] - 125, o.k * 0.26, 6, 0.8) : '');
     return s + t;
   }
+  const DW = 11,
+    mvx = (x) => (x < 30 ? x : x <= 126 ? 30 + ((x - 30) * (96 + DW)) / 96 : 126 + DW + (x - 126) * (1 - (DW + 4) / 72)),
+    mcurve = (P) => curve(P.map((q) => [mvx(q[0]), ...q.slice(1)]));
   const nearest = (C, x) => {
+    x = mvx(x);
     const p = C.reduce((b, q) => (Math.abs(q[0] - x) < Math.abs(b[0] - x) ? q : b));
     LP = p.g ?? 1;
     return p;
@@ -782,7 +818,7 @@
         '" stroke-width=".4"/>';
       return s;
     })();
-  const WALL = '<g transform="translate(7.5 0) scale(.75 1)">' + WAL.replace(/#[0-9A-F]{6}/gi, (c) => lt(c, 0.22)) + '</g>';
+  const WALL = '<g transform="translate(18.5 0) scale(.75 1)">' + WAL.replace(/#[0-9A-F]{6}/gi, (c) => lt(c, 0.22)) + '</g>';
   /* ===================== [돌담] 끝 ===================== */
 
   /* =====================================================================
@@ -815,7 +851,7 @@
     });
     return (
       h +
-      `<path d="M124.4 50.4Q124 ${f1(50.4 - 3 * q)} 129 ${f1(49.6 - 3.4 * q)}Q136 ${f1(49 - 4 * q)} 143 ${f1(47.4 - 2.6 * q)}Q145.6 47 144 49Q134 52.6 124.4 50.4Z" fill="#fff" stroke="#C9D6E3" stroke-width=".4" opacity="${f1(ss(0, 0.25, q))}"/>`
+      `<path transform="translate(${DW} 0)" d="M124.4 50.4Q124 ${f1(50.4 - 3 * q)} 129 ${f1(49.6 - 3.4 * q)}Q136 ${f1(49 - 4 * q)} 143 ${f1(47.4 - 2.6 * q)}Q145.6 47 144 49Q134 52.6 124.4 50.4Z" fill="#fff" stroke="#C9D6E3" stroke-width=".4" opacity="${f1(ss(0, 0.25, q))}"/>`
     );
   };
   /* 내리는 눈: '움직임 줄이기'를 켠 기기에서는 멈춰 있음 */
@@ -842,8 +878,8 @@
   /* ===================== [흐린 하늘과 눈] 끝 ===================== */
 
   /* =====================================================================
-   ★★★ [뻗어 가는 순 끝] ★★★
-   어린잎·덩굴손·분홍 잎 뭉치
+   ★★★ [뻗어 가는 순 끝·껍질·바구니] ★★★
+   어린잎과 덩굴손, 나무껍질의 골과 옹이, 수확 바구니
    ===================================================================== */
   // 뻗어 가는 순 끝: 마디마다 어린잎과 덩굴손, 맨 끝은 분홍 잎 뭉치. 가지가 굳으면 사라지고 곁순 잎이 이어받음
   const tipArt = (C) => {
@@ -873,8 +909,221 @@
     }
     return h;
   };
+  const bark = (C, P, n0, n1, kn) => {
+    let dk = '',
+      md = '',
+      lg = '',
+      h = '';
+    const cnt = Math.round(le(12, 55, cp(P / 3))),
+      N = Math.min(C.lim, n1);
+    for (let i = 0; i < cnt; i++) {
+      const e = 7700 + i * 11,
+        rw = Math.ceil(cnt / 5),
+        k0 = Math.round(n0 + ((n1 - n0) * (Math.floor(i / 5) + R(e))) / rw),
+        len = 3 + Math.round(7 * R(e + 1)),
+        o0 = [-0.36, 0.06, -0.16, 0.36, 0.22][i % 5] + (R(e + 2) - 0.5) * 0.13,
+        z = C[k0]?.[2] ?? 1;
+      if (k0 + len > N || z < 0) continue;
+      let q = '',
+        q2 = '';
+      for (let j = 0; j <= len; j++) {
+        const k = k0 + j,
+          a = C[k - 1] || C[k],
+          b = C[k + 1] || C[k],
+          l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1,
+          w = C.w(k),
+          o = o0 + 0.05 * Math.sin(j * 0.9 + i) + 0.03 * (R(e + 20 + j) - 0.5),
+          x = C[k][0] + ((b[1] - a[1]) / l) * w * o,
+          y = C[k][1] - ((b[0] - a[0]) / l) * w * o;
+        q += (j ? 'L' : 'M') + f1(x) + ' ' + f1(y);
+        q2 += (j ? 'L' : 'M') + f1(x - 0.5) + ' ' + f1(y - 0.15);
+      }
+      if (i % 3 == 0) dk += q;
+      else md += q;
+      if (i % 2 == 0) lg += q2;
+    }
+    const c = C.c(Math.min(n0 + 4, N));
+    h += `<path d="${lg}" stroke="${lt(c, 0.3)}" stroke-width=".4" opacity=".75" stroke-linecap="round"/><path d="${md}" stroke="${lt(c, -0.34)}" stroke-width="${f1(0.3 + 0.1 * P)}" stroke-linecap="round"/><path d="${dk}" stroke="${lt(c, -0.48)}" stroke-width="${f1(0.4 + 0.13 * P)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    if (kn > 0)
+      [
+        [0.3, 0.12],
+        [0.62, -0.16],
+      ].forEach(([f, o], i) => {
+        const k = Math.round(n0 + (n1 - n0) * f);
+        if (k > N) return;
+        const x = C[k][0] + C.w(k) * o,
+          y = C[k][1],
+          q = kn * (i ? 0.8 : 1);
+        h += `<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(2.1 * q)}" ry="${f1(3 * q)}" fill="${lt(c, 0.12)}" stroke="${lt(c, -0.45)}" stroke-width=".5"/><ellipse cx="${f1(x + 0.2)}" cy="${f1(y + 0.3)}" rx="${f1(1.1 * q)}" ry="${f1(1.8 * q)}" fill="${lt(c, -0.5)}"/>`;
+      });
+    return h;
+  };
+  /* 수확 바구니: 엮은 바구니에 딴 송이를 수북이 담아 놓음
+   (x, y) 바닥 가운데, k 크기, big 1이면 둘째 해의 큰 바구니(송이가 더 높이 쌓임) */
+  const basket = (x, y, k, big) => {
+    const id = 'vnB' + curLid,
+      P2 = Math.PI / 2,
+      W = '#C8955A',
+      D = '#6E4524',
+      L = '#E8C48C';
+    /* 포도알 네 가지: 보라, 자주, 남보라, 짙은 보라 (왼쪽 위가 밝고 오른쪽 아래가 어두움) */
+    let h =
+      '<defs>' +
+      [
+        ['#B79AE8', '#7443AE', '#351A5E'],
+        ['#E39AC6', '#9A3C80', '#4A1540'],
+        ['#A9A2E6', '#54459E', '#251B58'],
+        ['#A182D2', '#5A3290', '#28104A'],
+      ]
+        .map(
+          (c, i) =>
+            `<radialGradient id="${id}g${i}" cx=".34" cy=".3" r=".78"><stop offset="0" stop-color="${c[0]}"/><stop offset=".45" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient><g id="${id}b${i}"><circle r="2.05" fill="url(#${id}g${i})" stroke="${c[2]}" stroke-width=".22"/><ellipse cx="-.68" cy="-.78" rx=".56" ry=".4" transform="rotate(-35 -.68 -.78)" fill="#fff" opacity=".8"/><path d="M.5 1.45Q1.35 1.05 1.5 .2" stroke="#fff" stroke-width=".22" opacity=".35" stroke-linecap="round"/></g>`,
+        )
+        .join('') +
+      '</defs>';
+    /* 송이 하나: 어깨가 넓고 끝이 뾰족. 바깥 알부터 그려 가운데가 도톰하게 */
+    const bunchB = (bx, by, s, rot, t, sd) => {
+      const B = [];
+      [3, 4, 5, 4, 4, 3, 2, 1].forEach((n, j) => {
+        for (let i = 0; i < n; i++) {
+          const u = i - (n - 1) / 2,
+            e = sd * 53 + j * 9 + i;
+          B.push([
+            u * 3.15 + (R(e) - 0.5) * 0.9,
+            2 + j * 2.55 + (R(e + 1) - 0.5) * 0.8,
+            Math.abs(u) + (j == 7 ? 2 : 0),
+            R(e + 2) < 0.16 ? (t + 1) % 4 : t,
+          ]);
+        }
+      });
+      B.sort((a, b) => b[2] - a[2]);
+      return (
+        `<g transform="translate(${f1(bx)} ${f1(by)}) rotate(${rot}) scale(${s})"><path d="M0 -1.8Q.6 -.4 .1 2" stroke="#7A5A30" stroke-width=".9" stroke-linecap="round"/><path d="M-1.2 -1.5L1.3 -2.2" stroke="#7A5A30" stroke-width=".8" stroke-linecap="round"/><path d="M-4.5 2.5Q0 1.5 4.5 2.5Q7.6 8 4.6 13Q1.6 19.5 0 20Q-1.6 19.5 -4.6 13Q-7.6 8 -4.5 2.5Z" fill="#241040"/>` +
+        B.map((b) => `<use xlink:href="#${id}b${b[3]}" x="${f1(b[0])}" y="${f1(b[1])}"/>`).join('') +
+        '</g>'
+      );
+    };
+    const hy = big ? -43 : -36;
+    h += `<g transform="translate(${x} ${y}) scale(${k})"><ellipse cx="1.5" cy=".9" rx="17.5" ry="2.7" fill="#2A190C" opacity=".3"/>`;
+    /* 손잡이: 두 가닥을 꼰 모양 */
+    {
+      const C = curve(
+          [
+            [-14.6, -15],
+            [-13.2, hy * 0.62],
+            [-7.6, hy * 0.93],
+            [0, hy],
+            [7.6, hy * 0.93],
+            [13.2, hy * 0.62],
+            [14.6, -15],
+          ],
+          5,
+        ),
+        d = 'M' + C.map((p) => f1(p[0]) + ' ' + f1(p[1])).join('L');
+      h += `<path d="${d}" stroke="${D}" stroke-width="3" stroke-linejoin="round"/><path d="${d}" stroke="${W}" stroke-width="2.3" stroke-linejoin="round"/>`;
+      let a = '',
+        b = '';
+      for (let i = 1; i < C.length - 1; i++) {
+        const q = C[i],
+          o = C[i - 1],
+          n = C[i + 1],
+          l = Math.hypot(n[0] - o[0], n[1] - o[1]),
+          tx = (n[0] - o[0]) / l,
+          ty = (n[1] - o[1]) / l,
+          s = `M${f1(q[0] - tx * 0.8 + ty * 1.05)} ${f1(q[1] - ty * 0.8 - tx * 1.05)}L${f1(q[0] + tx * 0.8 - ty * 1.05)} ${f1(q[1] + ty * 0.8 + tx * 1.05)}`;
+        i % 2 ? (a += s) : (b += s);
+      }
+      h += `<path d="${a}" stroke="${D}" stroke-width=".55" stroke-linecap="round"/><path d="${b}" stroke="${L}" stroke-width=".8" stroke-linecap="round"/>`;
+    }
+    /* 바구니 안쪽 */
+    h += `<ellipse cx="0" cy="-15" rx="15" ry="3.6" fill="#3E2613" stroke="${D}" stroke-width=".5"/>`;
+    /* 송이: 뒤에서 앞으로 [x, y, 크기, 기울기, 색] */
+    (big
+      ? [
+          [-4.4, -34, 0.6, 30, 3],
+          [4.8, -34.4, 0.6, -30, 0],
+          [-10, -29, 0.62, 38, 1],
+          [10.4, -29, 0.62, -38, 2],
+          [0, -33.4, 0.66, -4, 0],
+          [-13, -23.4, 0.6, 26, 3],
+          [13.2, -23.4, 0.6, -26, 0],
+          [-6.6, -27.4, 0.68, 14, 2],
+          [6.8, -27.2, 0.68, -15, 1],
+          [-4.2, -21.6, 0.62, -12, 0],
+          [4.6, -21.4, 0.62, 14, 3],
+          [0, -24.6, 0.7, 2, 0],
+          [-9.4, -20, 0.56, 8, 1],
+          [9.8, -20, 0.56, -8, 2],
+        ]
+      : [
+          [-4.8, -27, 0.56, 30, 3],
+          [5, -27, 0.56, -30, 1],
+          [0, -27.4, 0.6, 0, 0],
+          [-10, -23, 0.58, 32, 0],
+          [10.2, -23, 0.58, -34, 3],
+          [-5, -21.6, 0.56, 10, 2],
+          [5.4, -21.4, 0.56, -12, 0],
+          [0, -22.4, 0.62, -3, 1],
+        ]
+    ).forEach(([a, b, s, t, c], i) => {
+      h += bunchB(a, b, s, t, c, i + 1);
+    });
+    /* 엮은 몸통: 세로 살을 앞뒤로 넘나드는 가로 살. 오른쪽으로 갈수록 어두움 */
+    const N = 12,
+      M = 6,
+      px = (u, v) => (15 - 4.6 * Math.pow(v, 1.4)) * Math.sin(u * P2),
+      py = (u, v) => -15 + 14.2 * v + (3.4 - 0.9 * v) * Math.cos(u * P2);
+    const edge = (v, r) => {
+      const q = [];
+      for (let i = 0; i <= 16; i++) {
+        const u = -1 + i / 8;
+        q.push(f1(px(r ? -u : u, v)) + ' ' + f1(py(u, v)));
+      }
+      return q.join('L');
+    };
+    h += `<path d="M${edge(0)}L${edge(1, 1)}Z" fill="#4A2D16" stroke="${D}" stroke-width=".6" stroke-linejoin="round"/>`;
+    for (let j = 0; j < M; j++)
+      for (let i = 0; i < N; i++) {
+        const v = (j + 0.5) / M,
+          a = -0.97 + (1.94 * i) / N,
+          b = a + 1.94 / N,
+          m = (a + b) / 2,
+          up = (i + j) % 2,
+          sh = m > 0 ? -0.36 * m : -0.12 * -m,
+          c = lt(up ? '#D9A868' : '#A87440', sh),
+          g = up && i > 0 && i < N - 1 ? 0.05 : -0.02;
+        const s = `M${f1(px(a - g, v))} ${f1(py(a, v))}Q${f1(px(m, v))} ${f1(py(m, v) + (up ? 0.35 : -0.1))} ${f1(px(b + g, v))} ${f1(py(b, v))}`;
+        h += `<path d="${s}" stroke="${lt(c, -0.42)}" stroke-width="2.35" stroke-linecap="${up ? 'round' : 'butt'}"/><path d="${s}" stroke="${c}" stroke-width="1.8" stroke-linecap="${up ? 'round' : 'butt'}"/>`;
+        if (up)
+          h += `<path d="${s}" stroke="${lt(c, 0.38)}" stroke-width=".4" stroke-linecap="round" transform="translate(0 -.48)"/>`;
+      }
+    /* 아래·위 테두리: 꼬아 돌린 굵은 살 */
+    [
+      [1, 1.9, 18],
+      [0, 2.7, 22],
+    ].forEach(([v, w, n]) => {
+      const e = 'M' + edge(v);
+      h += `<path d="${e}" stroke="${D}" stroke-width="${w + 0.7}" stroke-linecap="round" stroke-linejoin="round"/><path d="${e}" stroke="${W}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+      for (let i = 0; i < n; i++) {
+        const u = -0.97 + (1.94 * (i + 0.5)) / n,
+          X = px(u, v),
+          Y = py(u, v),
+          q = 0.9 * Math.cos(u * P2) + 0.25,
+          c = lt(i % 2 ? L : '#D3A263', u > 0 ? -0.3 * u : 0);
+        h += `<path d="M${f1(X - q)} ${f1(Y + w * 0.3)}Q${f1(X - q * 0.1)} ${f1(Y - w * 0.1)} ${f1(X + q)} ${f1(Y - w * 0.32)}" stroke="${D}" stroke-width="${f1(w * 0.5)}" stroke-linecap="round"/><path d="M${f1(X - q)} ${f1(Y + w * 0.3)}Q${f1(X - q * 0.1)} ${f1(Y - w * 0.1)} ${f1(X + q)} ${f1(Y - w * 0.32)}" stroke="${c}" stroke-width="${f1(w * 0.34)}" stroke-linecap="round"/>`;
+      }
+    });
+    /* 테두리 너머로 늘어진 송이와 잎, 덩굴손 */
+    h += bunchB(-10.4, -17.4, big ? 0.56 : 0.5, 12, big ? 1 : 2, 21) + (big ? bunchB(10.8, -17.2, 0.5, -10, 2, 22) : '');
+    h +=
+      raw(-9.8, -17.4, -165, 0.62, 0) +
+      raw(-9.6, -17.8, -60, 0.5, 1) +
+      raw(big ? 10.4 : 9.8, -17.2, big ? -20 : 30, big ? 0.5 : 0.62, 1) +
+      raw(big ? 10 : 9.6, -17.6, big ? -120 : -70, 0.46, 2);
+    return h + tendril(big ? 12.4 : 12, -16.8, 105, 7, 1, '#7FA848', 0.5) + '</g>';
+  };
 
-  /* ===================== [뻗어 가는 순 끝] 끝 ===================== */
+  /* ===================== [뻗어 가는 순 끝·껍질·바구니] 끝 ===================== */
 
   /* =====================================================================
    ★★★ [그리기 본체] ★★★
@@ -884,12 +1133,12 @@
   function year(y) {
     bi = 0;
     curLid = 'v' + ++DI;
-    ((bare = Z.drop >= 1),
-      (m = Z.m),
-      (P = y - 1 + m),
-      (V = (a) => (y == 1 ? a[0] : le(a[y - 2], a[y - 1], m))),
-      (so = Math.min(1.999, Z.soil)),
-      (s = [0, 1, 2].map((i) => mx(SO[Math.floor(so)][i], SO[Math.floor(so) + 1][i], so % 1))));
+    const bare = Z.drop >= 1,
+      m = Z.m,
+      P = y - 1 + m,
+      V = (a) => (y == 1 ? a[0] : le(a[y - 2], a[y - 1], m)),
+      so = Math.min(1.999, Z.soil),
+      s = [0, 1, 2].map((i) => mx(SO[Math.floor(so)][i], SO[Math.floor(so) + 1][i], so % 1));
     BCK = Z.bc;
     LP = 1;
     let h = '<defs>' + LFD(['#1E6433', '#3F9246', '#72B450', '#AED86C', '#C9B455', '#C97B4E', '#DDA0A8']) + '</defs>';
@@ -931,11 +1180,11 @@
     }
     h += WALL + (Z.stake > 0 ? `<path d="M9 173V${BY}" stroke="#C2A47A" stroke-width="2" opacity="${f1(Z.stake)}"/>` : '');
     const wd = `fill="${V(['#C9A77C', '#B89368', '#9C7850'].map((c) => 0)) || mx('#C9A77C', '#9C7850', cp(P / 3))}" stroke="#8A6A46" stroke-width=".5"`,
-      beam = `<rect x="10" y="${BY - 2.1}" width="130" height="4.2" rx="1.3" ${wd}/>`;
+      beam = `<rect x="10" y="${BY - 2.1}" width="${130 + DW}" height="4.2" rx="1.3" ${wd}/>`;
     // 굵은 가지
     const amp = V([2.6, 3.4, 4.3]);
     const A0 = [
-      [8, 167],
+      [8, 172],
       [7, 149],
       [10, 129],
       [8, 107],
@@ -947,12 +1196,15 @@
     if (y == 2) A0.push([134, 46], [145, 44]);
     if (y == 3) A0.push([136, 45], [150, 44], [164, 49], [175, 61], [181, 78], [183, 92], [190, 92]);
     if (y == 3) A0.splice(-1, 1, [190, 91]);
+    const sv0 = y == 1 ? le(2, 10, m) : V([10, 13, 16]),
+      tx = Math.max(0, sv0 * 0.55 - 7);
     A0.forEach((q) => {
-      q[0] += Z.dx * cp((q[1] - 90) / 77);
+      q[0] += Z.dx * cp((q[1] - 90) / 77) + tx * cp((q[1] - 56) / 20);
     });
-    const A = setLim(curve(A0), Z.lA, Z.bA);
-    const sv = y == 1 ? le(2, 8, m) : V([8, 10.5, 14]),
-      top = y == 1 ? le(1.5, 4.2, m) : V([4.2, 6.6, 8.8]);
+    const A = setLim(mcurve(A0), Z.lA, y == 3 ? Math.min(1, Z.bA) : Z.bA);
+    A.flat = 1;
+    const sv = y == 1 ? le(2, 10, m) : V([10, 13, 16]),
+      top = y == 1 ? le(1.5, 5.2, m) : V([5.2, 7.4, 9.2]);
     const wA =
       y == 1
         ? [
@@ -1001,7 +1253,7 @@
     let B, Cc, S;
     // 왼쪽: 해마다 하나씩, 그림 끝에서 잘림
     const L1 = setLim(
-        curve([
+        mcurve([
           [8, 102],
           [5, 89],
           [0, 80],
@@ -1010,7 +1262,7 @@
         Z.lK,
       ),
       L2 = setLim(
-        curve([
+        mcurve([
           [8, 116],
           [4, 105],
           [-1, 99],
@@ -1019,7 +1271,7 @@
         Z.lB,
       ),
       L3 = setLim(
-        curve([
+        mcurve([
           [10, 78],
           [6, 64],
           [0, 55],
@@ -1028,7 +1280,7 @@
         Z.lC,
       );
     const K = setLim(
-      curve([
+      mcurve([
         [10, 72],
         [10, 58],
         [6, 46],
@@ -1116,7 +1368,7 @@
         [45, 65],
       ].concat(wind(54, y == 2 ? 120 : 126, Math.PI, amp + 0.5));
       if (y == 3) P0.push([134, 43], [141, 44]);
-      B = setLim(curve(P0), y == 3 ? Z.lB3 : Z.lB, y == 3 ? 0.9 : 0);
+      B = setLim(mcurve(P0), y == 3 ? Z.lB3 : Z.lB, y == 3 ? 0.9 : 0);
       Ls.push([
         B,
         limb(
@@ -1148,7 +1400,7 @@
     }
     if (y == 3) {
       Cc = setLim(
-        curve(
+        mcurve(
           [
             [35, 76],
             [49, 73],
@@ -1168,7 +1420,7 @@
         Z.lC,
       );
       S = setLim(
-        curve([
+        mcurve([
           [143, 44],
           [151, 51],
           [157, 66],
@@ -1359,11 +1611,24 @@
     h += TW.map((t) => t.l.b + t.l.f).join('') + up + bk;
     if (sv > 4) {
       const ac = AGE[P],
-        w = sv * 0.5,
-        fl = y == 1 ? 3 * m : V([3, 6, 10]);
-      h += `<path transform="translate(${f1(-3.6 + Z.dx)} 0)" d="M${f1(10.6 - w * 0.7)} 146Q${f1(11.5 - w)} 166 ${f1(12 - w - fl)} 173.6Q${f1(13 - w)} 172.6 ${f1(13 - w * 0.2)} 175.4Q${f1(13 + w * 0.8)} 173 ${f1(14 + w + fl * 1.5)} 174.6Q${f1(12.4 + w)} 166 ${f1(10.6 + w * 0.7)} 146Z" fill="${ac}" stroke="${lt(ac, -0.38)}" stroke-width=".4"/>`;
+        w = sv * 0.55,
+        fl = y == 1 ? 3 * m : V([3, 5.5, 8.5]),
+        bx = 8 + Z.dx + tx,
+        W2 = sv * 0.5,
+        p = (f, yb) => `M${f1(bx + w * f * 0.8)} 158Q${f1(bx + w * f)} 167 ${f1(bx + (W2 + fl * (f > 0 ? 1.5 : 0.9)) * f)} ${yb}`;
+      const lx = 8 + Z.dx * 0.9 + tx - 1;
+      h += `<path d="M${f1(lx - W2 * 0.6)} 146C${f1(lx - W2)} 160 ${f1(bx - W2 - fl * 0.3)} 169 ${f1(bx - W2 - fl)} 174L${f1(bx - W2 * 0.3)} 176L${f1(bx + W2 * 0.6)} 175.4L${f1(bx + W2 + fl * 1.6)} 174.8C${f1(bx + W2 + fl * 0.5)} 170 ${f1(lx + W2 + 0.4)} 163 ${f1(lx + W2 * 0.6)} 146Z" fill="${ac}" stroke="${lt(ac, -0.38)}" stroke-width=".5"/><path d="M${f1(lx + W2 * 0.6)} 150C${f1(lx + W2 * 0.8)} 163 ${f1(bx + W2 + fl * 0.2)} 171 ${f1(bx + W2 + fl * 0.7)} 175L${f1(bx + W2 + fl * 1.6)} 174.8C${f1(bx + W2 + fl * 0.5)} 170 ${f1(lx + W2 + 0.4)} 163 ${f1(lx + W2 * 0.6)} 146Z" fill="${lt(ac, -0.28)}"/>`;
+      Z.root = `<path d="${p(-0.75, 172.6)}${p(-0.2, 174.6)}${p(0.35, 174)}${p(0.8, 173.8)}" stroke="${lt(ac, -0.5)}" stroke-width="${f1(0.4 + 0.2 * P)}" stroke-linecap="round"/><path d="${p(-0.5, 173.4)}${p(0.1, 173.8)}" stroke="${lt(ac, 0.2)}" stroke-width=".7" stroke-linecap="round"/><path d="M${f1(bx - W2 - fl - 3)} 175.2Q${f1(bx - W2)} 173.8 ${f1(bx)} 174.8T${f1(bx + W2 + fl * 1.6 + 3)} 175Q${f1(bx)} 179.5 ${f1(bx - W2 - fl - 3)} 175.2Z" fill="${s[1]}"/>`;
     }
-    h += LA.b + Ls.map((l) => l[1].b).join('') + beam + Ls.map((l) => l[1].f).join('') + LA.f;
+    h +=
+      LA.b +
+      Ls.map((l) => l[1].b).join('') +
+      beam +
+      Ls.map((l) => l[1].f).join('') +
+      LA.f +
+      (Z.ch > 95 ? bark(A, P, 3, 52, y == 1 ? 0 : y == 2 ? m : 1) + bark(A, P * 0.55, 56, Math.min(A.length - 2, 150), 0) : '') +
+      (Z.root || '') +
+      (Z.bsk > 0 ? basket(74, Z.bsk > 1 ? 179.5 : 178, Z.bsk > 1 ? 1.45 : 1.12, Z.bsk > 1) : '');
     if (Z.spur > 0) {
       const spur = (p, a, l, bud) => {
         const qx = p[0] + Math.sin(a) * l,
@@ -1405,7 +1670,7 @@
             [A, (k) => k[0] > 17 && k[1] < 62, top * 0.45],
             [K, () => 1, V([4, 5.4, 8]) * 0.3],
             [L1, () => 1, 1.4],
-          ].concat(B && B.lim > 20 ? [[B, (k) => k[1] < 90, 2]] : []),
+          ],
           Z.snow,
         ) + (Z.fall > 0 ? flakes(Z.fall) : '');
     const TIP = [A, B, Cc, S, K, L1, L2, L3]
@@ -1475,8 +1740,8 @@
     }[y];
     UP.forEach(([x, yy], i) => {
       nearest(A, x);
-      const q = bunch([x, yy - 4], 1, G[y - 1]);
-      if (q) b1 += `<path d="M${x} ${BY}V${yy - 4}" stroke="#7FA848" stroke-width=".9"/>` + q;
+      const q = bunch([mvx(x), yy - 4], 1, G[y - 1]);
+      if (q) b1 += `<path d="M${f1(mvx(x))} ${BY}V${yy - 4}" stroke="#7FA848" stroke-width=".9"/>` + q;
     });
     if (y == 2) b1 += bunch(nearest(A, 134), 4, G[1]);
     h += b0;
@@ -1731,6 +1996,7 @@
       cld: 0,
       snow: 0,
       fall: 0,
+      bsk: 0,
     };
     let y;
     if (c <= 260) {
@@ -1755,7 +2021,8 @@
       Object.assign(Z, {
         au: ln(261, 310, c),
         drop: d,
-        hv: ln(268, 330, c),
+        hv: c >= 292 ? 1 : 0,
+        bsk: c >= 292 && c < 334 ? 1 : 0,
         cld: ln(326, 342, c) * (1 - ln(370, 386, c)),
         fall: ln(334, 344, c) * (1 - ln(364, 376, c)),
         snow: ln(337, 364, c) * (1 - ln(374, 394, c)),
@@ -1791,7 +2058,8 @@
       Object.assign(Z, {
         au: ln(930, 944, c),
         drop: d,
-        hv: ln(931, 948, c),
+        hv: c >= 939 ? 1 : 0,
+        bsk: c >= 939 && c < 950 ? 2 : 0,
         cld: ln(944, 956, c) * (1 - ln(967, 979, c)),
         fall: ln(950, 957, c) * (1 - ln(966, 973, c)),
         snow: ln(952, 965, c) * (1 - ln(970, 981, c)),
@@ -1810,8 +2078,8 @@
         lc = c < 1066 ? 0.36 * ln(1002, 1056, c) : le(0.36, 1, ln(1066, 1122, c));
       Object.assign(Z, {
         m: q,
-        bA: 0.72,
-        lA: ln(1092, 1148, c),
+        bA: 0.66,
+        lA: ln(1080, 1148, c),
         lC: lc,
         lB3: ln(1000, 1060, c),
         lS: ln(1122, 1176, c),
