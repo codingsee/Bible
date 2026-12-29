@@ -109,7 +109,7 @@
   let curLid = '';
   /* 잎 종류: 짙은 잎, 보통 잎, 밝은 잎, 새잎, 노랗게 물든 잎, 붉게 물든 잎, 분홍 새순 */
   const LV = 'ABCNYPK',
-    raw = (x, y, a, k, v, sq, sm) =>
+    raw = (x, y, a, k0, v, sq, sm, k = k0 * 1.18) =>
       '<use xlink:href="#vnLf' +
       curLid +
       LV[v] +
@@ -255,7 +255,7 @@
     if (ap < 0.04) return '';
     const x = B.x,
       y = B.y,
-      sc = B.sc * (0.6 + 0.4 * ap),
+      sc = B.sc * 1.15 * (0.6 + 0.4 * ap),
       fl = c < B.ts,
       rg = fl ? 0 : ss(B.ts, B.ts + B.gs, c),
       pk = 0.68 + 0.32 * rg,
