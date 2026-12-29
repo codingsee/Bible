@@ -770,8 +770,9 @@ select {
 /* .tv : 나무 그림 상자(SVG를 넣음), .stars : 이전에 완성한 횟수만큼 ★ 표시(우상단) */
 .tv {
   position: relative;
-  max-width: 260px;
-  margin: 6px auto 0
+  width: min(100% + 28px,440px);
+  margin: 6px 0 0 50%;
+  transform: translateX(-50%)
 }
 .tv svg {
   width: 100%;
@@ -780,7 +781,7 @@ select {
 }
 .stars {
   position: absolute;
-  right: 0;
+  right: 10;
   top: 6px;
   max-width: 3.4em;
   font-size: .8rem;
@@ -1039,7 +1040,7 @@ select {
         인터넷이 끊긴 때에는 옛 파일과 새 파일이 섞여 열릴 수 있습니다.)
    - KEY는 저장소 이름이라 절대 바꾸지 마세요. 바꾸면 모든 사람의 기록이 안 보입니다.
    ===================================================================== */
-const VER='1.5.0',KEY='bible_v1';
+const VER='1.5.1',KEY='bible_v1';
 /* ===================== [배포 ①] 끝 ===================== */
 
 
