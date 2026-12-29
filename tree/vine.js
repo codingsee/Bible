@@ -977,7 +977,7 @@
       ]
         .map(
           (c, i) =>
-            `<radialGradient id="${id}g${i}" cx=".34" cy=".3" r=".78"><stop offset="0" stop-color="${c[0]}"/><stop offset=".45" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient><g id="${id}b${i}"><circle r="2.05" fill="url(#${id}g${i})" stroke="${c[2]}" stroke-width=".22"/><ellipse cx="-.68" cy="-.78" rx=".56" ry=".4" transform="rotate(-35 -.68 -.78)" fill="#fff" opacity=".8"/><path d="M.5 1.45Q1.35 1.05 1.5 .2" stroke="#fff" stroke-width=".22" opacity=".35" stroke-linecap="round"/></g>`,
+            `<radialGradient id="${id}g${i}" cx=".34" cy=".3" r=".78"><stop offset="0" stop-color="${c[0]}"/><stop offset=".45" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></radialGradient><g id="${id}b${i}"><circle r="2.05" fill="url(#${id}g${i})" stroke="${c[2]}" stroke-width=".22"/><ellipse cx="-.68" cy="-.78" rx=".56" ry=".4" transform="rotate(-35 -.68 -.78)" fill="#fff" opacity=".3"/><path d="M.5 1.45Q1.35 1.05 1.5 .2" stroke="#fff" stroke-width=".22" opacity=".35" stroke-linecap="round"/></g>`,
         )
         .join('') +
       '</defs>';
